@@ -3,8 +3,7 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotesStore } from '../stores/notes'
 import { useConfigStore } from '../stores/config'
-import { marked } from 'marked'
-import katex from 'katex'
+import { renderMarkdownWithLatex } from '../utils/renderMarkdownWithLatex'
 import DropZone from '../components/DropZone.vue'
 import CropModal from '../components/CropModal.vue'
 import CodeEditor from '../components/CodeEditor.vue'
@@ -187,32 +186,10 @@ onBeforeUnmount(() => {
   }
 })
 
-function renderLatex(text) {
-  if (!text) return ''
-
-  let result = text.replace(/\$\$([\s\S]+?)\$\$/g, (match, latex) => {
-    try {
-      return katex.renderToString(latex.trim(), { displayMode: true, throwOnError: false })
-    } catch {
-      return `<span style="color: #f87171;">${match}</span>`
-    }
-  })
-
-  result = result.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (match, latex) => {
-    try {
-      return katex.renderToString(latex.trim(), { displayMode: false, throwOnError: false })
-    } catch {
-      return `<span style="color: #f87171;">${match}</span>`
-    }
-  })
-
-  return result
-}
-
 function renderedSection(i) {
   const md = notesStore.results[i]?.markdown || ''
   if (!md) return ''
-  return marked.parse(renderLatex(notesStore.resolveCropsForPreview(md)))
+  return renderMarkdownWithLatex(notesStore.resolveCropsForPreview(md))
 }
 
 function openLightbox(i) {
