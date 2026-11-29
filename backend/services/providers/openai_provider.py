@@ -9,7 +9,7 @@ from backend.services.providers.base import (
     ProviderError,
     ProviderTimeoutError,
     ProviderUnreachableError,
-    clean_markdown,
+    normalize_llm_output,
 )
 
 MODEL = "gpt-4o"
@@ -61,7 +61,7 @@ class OpenAIProvider(OCRProvider):
 
         result = response.choices[0].message.parsed
         markdown = result.markdown if result else ""
-        return clean_markdown(markdown)
+        return normalize_llm_output(markdown)
 
     async def edit_text(self, text: str, instruction: str) -> str:
         system, user = build_edit_prompt(instruction, text)
@@ -84,4 +84,4 @@ class OpenAIProvider(OCRProvider):
             raise ProviderError(msg, status_code=e.status_code, code="openai_error") from e
 
         result = response.choices[0].message.parsed
-        return result.edited_text if result else ""
+        return normalize_llm_output(result.edited_text if result else "")

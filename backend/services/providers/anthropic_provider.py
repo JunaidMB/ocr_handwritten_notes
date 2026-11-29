@@ -8,7 +8,7 @@ from backend.services.providers.base import (
     ProviderError,
     ProviderTimeoutError,
     ProviderUnreachableError,
-    clean_markdown,
+    normalize_llm_output,
 )
 
 MODEL = "claude-sonnet-4-6"
@@ -97,7 +97,7 @@ class AnthropicProvider(OCRProvider):
                 markdown = (block.input or {}).get("markdown", "")
                 break
 
-        return clean_markdown(markdown)
+        return normalize_llm_output(markdown)
 
     async def edit_text(self, text: str, instruction: str) -> str:
         system, user = build_edit_prompt(instruction, text)
@@ -125,4 +125,4 @@ class AnthropicProvider(OCRProvider):
             if getattr(block, "type", None) == "tool_use" and block.name == EDIT_TOOL_NAME:
                 edited = (block.input or {}).get("edited_text", "")
                 break
-        return edited
+        return normalize_llm_output(edited)

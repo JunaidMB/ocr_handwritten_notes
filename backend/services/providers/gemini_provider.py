@@ -13,7 +13,7 @@ from backend.services.providers.base import (
     OCRProvider,
     ProviderError,
     ProviderUnreachableError,
-    clean_markdown,
+    normalize_llm_output,
 )
 
 MODEL = "gemini-2.5-flash"
@@ -64,7 +64,7 @@ class GeminiProvider(OCRProvider):
         else:
             markdown = getattr(response, "text", "") or ""
 
-        return clean_markdown(markdown)
+        return normalize_llm_output(markdown)
 
     async def edit_text(self, text: str, instruction: str) -> str:
         system, user = build_edit_prompt(instruction, text)
@@ -89,11 +89,11 @@ class GeminiProvider(OCRProvider):
 
         parsed = getattr(response, "parsed", None)
         if isinstance(parsed, EditOutput):
-            return parsed.edited_text
+            return normalize_llm_output(parsed.edited_text)
         if isinstance(parsed, dict):
-            return parsed.get("edited_text", "") or ""
+            return normalize_llm_output(parsed.get("edited_text", "") or "")
         raw = getattr(response, "text", "") or ""
         try:
-            return json.loads(raw).get("edited_text", "") or ""
+            return normalize_llm_output(json.loads(raw).get("edited_text", "") or "")
         except (ValueError, AttributeError):
-            return raw
+            return normalize_llm_output(raw)

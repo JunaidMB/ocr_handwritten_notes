@@ -1,5 +1,4 @@
 import logging
-import re
 import time
 
 import httpx
@@ -12,12 +11,7 @@ from backend.services.providers.base import (
     ProviderError,
     ProviderTimeoutError,
     ProviderUnreachableError,
-    clean_markdown,
-)
-
-_EDIT_PREAMBLE_RE = re.compile(
-    r"^\s*(here(?:'s| is)[^\n:]*:?|edited text:?|the edited text:?)\s*\n+",
-    re.IGNORECASE,
+    normalize_llm_output,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,7 +43,7 @@ class LocalProvider(OCRProvider):
     """Any OpenAI-compatible local server: Ollama, LM Studio, vLLM, etc.
 
     Uses plain chat completions (no structured output / JSON mode — support is
-    inconsistent across local servers) and relies on the prompt + clean_markdown.
+    inconsistent across local servers) and relies on the prompt + normalize_llm_output.
     """
 
     name = "local"
@@ -158,7 +152,7 @@ class LocalProvider(OCRProvider):
                 f"[local] {self.model} output truncated at {budget} tokens — "
                 "transcription may be incomplete"
             )
-        return clean_markdown(markdown)
+        return normalize_llm_output(markdown)
 
     async def edit_text(self, text: str, instruction: str) -> str:
         system, user = build_edit_prompt(instruction, text)
@@ -198,5 +192,4 @@ class LocalProvider(OCRProvider):
             raise ProviderError(msg, status_code=e.status_code, code="local_error") from e
 
         content = response.choices[0].message.content or ""
-        content = _EDIT_PREAMBLE_RE.sub("", content).strip()
-        return content
+        return normalize_llm_output(content)

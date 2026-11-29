@@ -1,5 +1,3 @@
-import re
-
 from mistralai import Mistral
 
 from backend.prompts.edit_prompts import build_edit_prompt
@@ -7,15 +5,10 @@ from backend.prompts.ocr_prompts import build_ocr_prompt
 from backend.services.providers.base import (
     OCRProvider,
     ProviderError,
-    clean_markdown,
+    normalize_llm_output,
 )
 
 MODEL = "mistral-medium-latest"
-
-_EDIT_PREAMBLE_RE = re.compile(
-    r"^\s*(here(?:'s| is)[^\n:]*:?|edited text:?|the edited text:?)\s*\n+",
-    re.IGNORECASE,
-)
 
 
 class MistralProvider(OCRProvider):
@@ -64,7 +57,7 @@ class MistralProvider(OCRProvider):
                 part.get("text", "") if isinstance(part, dict) else getattr(part, "text", "")
                 for part in markdown
             )
-        return clean_markdown(markdown)
+        return normalize_llm_output(markdown)
 
     async def edit_text(self, text: str, instruction: str) -> str:
         system, user = build_edit_prompt(instruction, text)
@@ -88,5 +81,4 @@ class MistralProvider(OCRProvider):
                 part.get("text", "") if isinstance(part, dict) else getattr(part, "text", "")
                 for part in content
             )
-        content = _EDIT_PREAMBLE_RE.sub("", content).strip()
-        return content
+        return normalize_llm_output(content)
