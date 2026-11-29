@@ -123,7 +123,7 @@ backend/
       openai_provider.py        AsyncOpenAI + structured output
       anthropic_provider.py     AsyncAnthropic + tool-use for structured output
       gemini_provider.py        google-genai + responseSchema
-      mistral_provider.py       mistralai vision chat + clean_markdown
+      mistral_provider.py       mistralai vision chat + normalize_llm_output
       local_provider.py         AsyncOpenAI against a user-configured base_url
   prompts/
     ocr_prompts.py              Dynamic prompt builder
