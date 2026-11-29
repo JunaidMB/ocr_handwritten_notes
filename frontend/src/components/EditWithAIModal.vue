@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { marked } from 'marked'
-import katex from 'katex'
+import { renderMarkdownWithLatex } from '../utils/renderMarkdownWithLatex'
 import { editText } from '../services/api'
 
 const props = defineProps({
@@ -31,32 +30,6 @@ const globalError = ref(null)
 
 const results = ref([])
 const previewMode = ref('editor')
-
-function renderLatex(text) {
-  if (!text) return ''
-
-  let result = text.replace(/\$\$([\s\S]+?)\$\$/g, (match, latex) => {
-    try {
-      return katex.renderToString(latex.trim(), { displayMode: true, throwOnError: false })
-    } catch {
-      return `<span style="color: #f87171;">${match}</span>`
-    }
-  })
-
-  result = result.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (match, latex) => {
-    try {
-      return katex.renderToString(latex.trim(), { displayMode: false, throwOnError: false })
-    } catch {
-      return `<span style="color: #f87171;">${match}</span>`
-    }
-  })
-
-  return result
-}
-
-function renderMarkdown(text) {
-  return marked.parse(renderLatex(text || ''))
-}
 
 const hasAnySuccess = computed(() => results.value.some((r) => r.ok))
 const hasAnyFailure = computed(() => results.value.some((r) => !r.ok))
@@ -307,12 +280,12 @@ function rejectPreview() {
                 <div>
                   <div style="font-size: 11px; color: var(--color-text-muted); margin-bottom: 4px;">Old</div>
                   <pre v-if="previewMode === 'editor'" style="margin: 0; padding: 8px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; background: var(--color-surface); border-radius: 4px; max-height: 300px; overflow: auto;">{{ r.oldText }}</pre>
-                  <div v-else class="markdown-preview" style="max-height: 300px; overflow: auto; padding: 8px; background: var(--color-surface); border-radius: 4px;" v-html="renderMarkdown(r.oldText)"></div>
+                  <div v-else class="markdown-preview" style="max-height: 300px; overflow: auto; padding: 8px; background: var(--color-surface); border-radius: 4px;" v-html="renderMarkdownWithLatex(r.oldText)"></div>
                 </div>
                 <div>
                   <div style="font-size: 11px; color: var(--color-text-muted); margin-bottom: 4px;">New</div>
                   <pre v-if="previewMode === 'editor'" style="margin: 0; padding: 8px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; background: var(--color-surface); border-radius: 4px; max-height: 300px; overflow: auto;">{{ r.newText }}</pre>
-                  <div v-else class="markdown-preview" style="max-height: 300px; overflow: auto; padding: 8px; background: var(--color-surface); border-radius: 4px;" v-html="renderMarkdown(r.newText)"></div>
+                  <div v-else class="markdown-preview" style="max-height: 300px; overflow: auto; padding: 8px; background: var(--color-surface); border-radius: 4px;" v-html="renderMarkdownWithLatex(r.newText)"></div>
                 </div>
               </div>
             </div>
